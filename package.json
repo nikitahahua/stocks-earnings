@@ -1,0 +1,35 @@
+{
+  "name": "stocks-earning-parser",
+  "version": "1.0.0",
+  "description": "Ultra-low-latency earnings report parser → Discord webhook",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/main.js",
+    "dev": "ts-node src/main.ts",
+    "test:parser": "ts-node src/test/parser.test.ts",
+    "test:discord": "ts-node src/test/discord.test.ts",
+    "test:fj": "ts-node src/test/fj.test.ts",
+    "test:amat": "ts-node src/test/amat.test.ts",
+    "test:nvda": "ts-node src/test/nvda.test.ts",
+    "test:hd": "ts-node src/test/hd.test.ts",
+    "test:move": "ts-node src/test/move.test.ts",
+    "test:digest": "ts-node src/test/digest.test.ts",
+    "test:e2e": "ts-node src/test/_e2e_today.ts",
+    "test:nvda-parse": "ts-node src/test/_e2e_nvda_parse.ts"
+  },
+  "dependencies": {
+    "axios": "^1.7.0",
+    "cheerio": "^1.0.0",
+    "dotenv": "^16.4.0",
+    "fast-xml-parser": "^4.4.0",
+    "rss-parser": "^3.13.0",
+    "ws": "^8.20.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/ws": "^8.18.1",
+    "ts-node": "^10.9.0",
+    "typescript": "^5.4.0"
+  }
+}
