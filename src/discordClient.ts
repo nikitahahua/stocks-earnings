@@ -80,6 +80,10 @@ function sourceLabel(source: string): string {
     prnewswire: "PR Newswire",
     globenewswire: "GlobeNewswire",
     alpaca: "Alpaca/Benzinga",
+    hkex: "HKEX",
+    nvidianews_rss: "NVIDIA IR (RSS)",
+    nvidianews_direct: "NVIDIA IR (direct URL)",
+    nvidianews: "NVIDIA IR",
   };
   return labels[source] ?? source;
 }

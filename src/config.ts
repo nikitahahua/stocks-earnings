@@ -76,9 +76,10 @@ export const RSS_FEEDS: Record<string, string> = {
 };
 
 // RSS фиды для каталитических событий (аналитики, контракты)
+// benzinga_ratings — мёртвый (HTTP 404, фид удалён Benzinga).
+// nasdaq_news — мёртвый (HTTP 404, NASDAQ заменил/убрал RSS).
+// Catalysts ловим только через GlobeNewswire — оставлен; для аналитики используется Alpaca (Benzinga API).
 export const CATALYST_RSS_FEEDS: Record<string, string> = {
-  benzinga_ratings: "https://www.benzinga.com/rss/analyst-ratings",
-  nasdaq_news:     "https://www.nasdaq.com/feed/rssoutput.aspx",
   globenewswire:   "https://www.globenewswire.com/RssFeed/country/United%20States",
 };
 

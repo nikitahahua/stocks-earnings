@@ -55,6 +55,11 @@ async function fetchViaYahooApi(startDate: string, endDate: string): Promise<Wat
 }
 
 // ─── Yahoo Finance scraping — резервный, только сегодня ──────────────────────
+//
+// Yahoo обновил формат embedded-JSON: теперь внешний обёртка `{"status":200,...,"body":"<json-string>"}`,
+// а сами данные — в `body.finance.result[0].documents[].rows[]` массивом массивов:
+//   row[0] = ticker, row[1] = company, row[4] = "BMO"/"AMC"/"TNS", row[5] = epsEstimate
+// Старый формат `{"finance":{...,"earnings":[{...}]}}` больше не возвращается.
 
 async function fetchViaScrapin(date: string): Promise<WatchlistEntry[]> {
   const res = await axios.get(`${YAHOO_CALENDAR_URL}?day=${date}`, {
@@ -63,30 +68,41 @@ async function fetchViaScrapin(date: string): Promise<WatchlistEntry[]> {
   });
 
   const $ = cheerio.load(res.data as string);
-  let jsonData: YahooEarningsRow[] = [];
+  const entries: WatchlistEntry[] = [];
 
   $("script").each((_, el) => {
-    const text = $(el).html() ?? "";
-    if (text.includes("epsEstimate") || text.includes("startdatetime")) {
-      try {
-        const match = text.match(/\{"finance":\{.*?\}\}/s);
-        if (match) {
-          const parsed = JSON.parse(match[0]);
-          jsonData = parsed?.finance?.result?.[0]?.earnings ?? [];
+    if (entries.length > 0) return;
+    const text = ($(el).html() ?? "").trim();
+    // Новый формат Yahoo: внешний обёртка {"status":200,...,"body":"<json-string>"}.
+    // Целевой script содержит и `epsestimate`, и `startdatetime`.
+    if (!text.includes("epsestimate") || !text.includes("startdatetime")) return;
+
+    try {
+      const outer = JSON.parse(text) as { body?: string };
+      if (!outer.body) return;
+      const body = JSON.parse(outer.body) as {
+        finance?: { result?: Array<{ documents?: Array<{ rows?: unknown[][] }> }> };
+      };
+      const docs = body?.finance?.result?.[0]?.documents ?? [];
+      for (const doc of docs) {
+        for (const row of doc.rows ?? []) {
+          if (!Array.isArray(row) || typeof row[0] !== "string") continue;
+          // row: [ticker, company, eventname, startdatetime, startdatetimetype, epsestimate, ...]
+          entries.push({
+            ticker: String(row[0]),
+            company: String(row[1] ?? ""),
+            reportTime: String(row[4] ?? "TBD"),
+            epsEstimate: typeof row[5] === "number" ? row[5] : null,
+            revenueEstimate: null,
+          });
         }
-      } catch {
-        // игнорируем невалидный JSON
       }
+    } catch {
+      // ignore parse errors
     }
   });
 
-  return jsonData.map((r) => ({
-    ticker: r.ticker,
-    company: r.companyshortname,
-    reportTime: r.startdatetimetype ?? "TBD",
-    epsEstimate: r.epsestimate ?? null,
-    revenueEstimate: null,
-  }));
+  return entries;
 }
 
 // ─── NASDAQ API — третий фолбэк, запрос на каждый день параллельно ───────────

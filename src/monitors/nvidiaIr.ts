@@ -124,8 +124,14 @@ export class NvidiaIrMonitor extends EventEmitter {
   }
 
   private async checkUrl(url: string): Promise<void> {
-    const res = await client.head(url, { validateStatus: () => true });
+    // NVIDIA uses a soft 404: unknown URLs return 200 but serve the generic "News Archive" page.
+    // Must GET and check the <title> to know if the real press release is live.
+    const res = await client.get<string>(url, { responseType: "text", validateStatus: () => true });
     if (res.status !== 200) return;
+
+    const titleMatch = (res.data as string).match(/<title>(.*?)<\/title>/i);
+    const title = titleMatch?.[1] ?? "";
+    if (title.includes("News Archive")) return; // not live yet
 
     // Page is live — stop polling this URL
     this.pendingUrls.delete(url);
